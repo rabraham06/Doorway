@@ -1,0 +1,9 @@
+# Only what the Dockerfile copies: the build context is the whole repository.
+*
+!Assets/Navigation/Scripts/FloorPlan.cs
+!Assets/Navigation/Scripts/Walkable.cs
+!Assets/Navigation/Scripts/Router.cs
+!Assets/Navigation/Data/*.json
+!api/Doorway.Api/
+api/Doorway.Api/bin/
+api/Doorway.Api/obj/
