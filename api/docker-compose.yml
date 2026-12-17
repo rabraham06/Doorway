@@ -1,0 +1,35 @@
+# The API and its Postgres on your computer:
+#   docker compose up --build            API on http://localhost:8080, Postgres on localhost:5432
+#   docker compose run --rm api seed /data   load the floors (once, and again after the data changes)
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: doorway
+      POSTGRES_PASSWORD: doorway
+      POSTGRES_DB: doorway
+    ports:
+      - "5432:5432"
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U doorway"]
+      interval: 2s
+      retries: 30
+
+  api:
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+    environment:
+      ConnectionStrings__Doorway: "Host=db;Port=5432;Database=doorway;Username=doorway;Password=doorway"
+      Database__MigrateOnStartup: "true"
+      Doorway__AppKey: "dev-key"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db:

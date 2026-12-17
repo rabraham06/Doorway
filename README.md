@@ -66,6 +66,17 @@ miss.
 Walk logs and positioning evaluations become tables you can query. See
 [Tools/databricks/README.md](Tools/databricks/README.md).
 
+### Cloud backend (`api/`)
+
+| Purpose | Technology |
+|---|---|
+| Web API | ASP.NET Core 10 (C#), minimal APIs, built with the app's own `Router.cs` and `FloorPlan.cs` |
+| Database | PostgreSQL 16, EF Core 10 with Npgsql, `pg_trgm` for fuzzy room search |
+| Tests | xUnit with `WebApplicationFactory`, against a real Postgres |
+| Local runs | Docker, Docker Compose |
+
+See [api/README.md](api/README.md).
+
 ### Testing and CI
 
 | Purpose | Technology |
@@ -88,6 +99,7 @@ Assets/
   Tests/EditMode/       Unity Edit Mode tests, plus recorded field walks
   XR/                   ARCore and XR Simulation settings
 FloorPlans/             source floor plans and Knight Hacks data
+api/                    cloud backend: buildings, room search, routes, walk-log uploads
 Tools/
   ba1-floor1/, hec-floor1/, campus/   data pipelines
   voice-intent/         FunctionGemma dataset, training and evaluation
@@ -95,7 +107,7 @@ Tools/
   eval/                 positioning evaluation report
   tests/                pytest suite
   dev/check.sh          compile check outside Unity
-.github/workflows/      CI: Unity tests and APK, data and routing tests
+.github/workflows/      CI: Unity tests and APK, data and routing tests, API tests
 ```
 
 ## Getting started
