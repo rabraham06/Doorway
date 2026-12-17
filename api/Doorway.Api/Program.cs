@@ -1,4 +1,6 @@
 using Doorway.Api.Data;
+using Doorway.Api.Endpoints;
+using Doorway.Api.Floors;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -6,6 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 string connection = builder.Configuration.GetConnectionString("Doorway")
     ?? throw new InvalidOperationException("Set the connection string ConnectionStrings:Doorway (env ConnectionStrings__Doorway).");
 builder.Services.AddDbContext<DoorwayDb>(options => options.UseNpgsql(connection));
+builder.Services.AddSingleton<FloorPlans>();
 var app = builder.Build();
 
 // Local runs and tests bring the schema up to date themselves; in Azure the deploy workflow runs the migrations.
@@ -37,6 +40,8 @@ app.MapGet("/healthz", async (DoorwayDb db, CancellationToken ct) =>
         : Results.Json(new { status = "migrations pending", pending }, statusCode: StatusCodes.Status503ServiceUnavailable);
 });
 
+
+app.MapFloorEndpoints();
 
 app.Run();
 
