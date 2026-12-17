@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Doorway.Api</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!-- The app's own floor plan and routing code, compiled here against Unity/UnityShim.cs, so the server routes
+       exactly as the phone does. These files belong to the Unity project: change them there. -->
+  <ItemGroup>
+    <Compile Include="../../Assets/Navigation/Scripts/FloorPlan.cs" Link="Unity/FloorPlan.cs" />
+    <Compile Include="../../Assets/Navigation/Scripts/Walkable.cs" Link="Unity/Walkable.cs" />
+    <Compile Include="../../Assets/Navigation/Scripts/Router.cs" Link="Unity/Router.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+  </ItemGroup>
+
+  <!-- Unity's scripts predate nullable annotations. -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625</NoWarn>
+  </PropertyGroup>
+
+</Project>
