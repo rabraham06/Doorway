@@ -1,0 +1,48 @@
+name: API tests
+
+# The Doorway API (api/) against a real Postgres. Deploying to Azure comes in a later change.
+on:
+  push:
+    paths:
+      - "api/**"
+      - "Assets/Navigation/Scripts/FloorPlan.cs"
+      - "Assets/Navigation/Scripts/Walkable.cs"
+      - "Assets/Navigation/Scripts/Router.cs"
+      - "Assets/Navigation/Data/*.json"
+      - "Assets/Tests/EditMode/Walks/**"
+      - ".github/workflows/api.yml"
+  pull_request:
+    paths:
+      - "api/**"
+      - "Assets/Navigation/Scripts/FloorPlan.cs"
+      - "Assets/Navigation/Scripts/Walkable.cs"
+      - "Assets/Navigation/Scripts/Router.cs"
+      - "Assets/Navigation/Data/*.json"
+      - "Assets/Tests/EditMode/Walks/**"
+      - ".github/workflows/api.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: doorway
+          POSTGRES_PASSWORD: doorway
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U doorway"
+          --health-interval 2s
+          --health-retries 30
+    env:
+      DOORWAY_TEST_POSTGRES: "Host=localhost;Port=5432;Username=doorway;Password=doorway"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet test api/Doorway.sln --logger "console;verbosity=normal"

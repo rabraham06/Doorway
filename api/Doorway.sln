@@ -5,6 +5,8 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Doorway.Api", "Doorway.Api\Doorway.Api.csproj", "{07A82CD7-4D0E-4292-97FA-FD85C3EEFE77}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Doorway.Api.Tests", "Doorway.Api.Tests\Doorway.Api.Tests.csproj", "{384E16CD-9E8E-4595-8429-FC460F09B586}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,18 @@ Global
 		{07A82CD7-4D0E-4292-97FA-FD85C3EEFE77}.Release|x64.Build.0 = Release|Any CPU
 		{07A82CD7-4D0E-4292-97FA-FD85C3EEFE77}.Release|x86.ActiveCfg = Release|Any CPU
 		{07A82CD7-4D0E-4292-97FA-FD85C3EEFE77}.Release|x86.Build.0 = Release|Any CPU
+		{384E16CD-9E8E-4595-8429-FC460F09B586}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{384E16CD-9E8E-4595-8429-FC460F09B586}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{384E16CD-9E8E-4595-8429-FC460F09B586}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{384E16CD-9E8E-4595-8429-FC460F09B586}.Debug|x64.Build.0 = Debug|Any CPU
+		{384E16CD-9E8E-4595-8429-FC460F09B586}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{384E16CD-9E8E-4595-8429-FC460F09B586}.Debug|x86.Build.0 = Debug|Any CPU
+		{384E16CD-9E8E-4595-8429-FC460F09B586}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{384E16CD-9E8E-4595-8429-FC460F09B586}.Release|Any CPU.Build.0 = Release|Any CPU
+		{384E16CD-9E8E-4595-8429-FC460F09B586}.Release|x64.ActiveCfg = Release|Any CPU
+		{384E16CD-9E8E-4595-8429-FC460F09B586}.Release|x64.Build.0 = Release|Any CPU
+		{384E16CD-9E8E-4595-8429-FC460F09B586}.Release|x86.ActiveCfg = Release|Any CPU
+		{384E16CD-9E8E-4595-8429-FC460F09B586}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
