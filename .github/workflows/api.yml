@@ -3,7 +3,7 @@ name: API test and deploy
 # Every change to the API, its data or its infrastructure runs the tests against a real Postgres.
 # Pull requests also preview the Azure changes (what-if); main deploys to Azure, then checks the live site.
 #
-# Azure needs, once (see infra/README.md): an Entra app registration with federated credentials for this repository
+# Azure needs, once (see infra/README.md): a managed identity with federated credentials for this repository
 # (environment "production" and pull requests), repository variables AZURE_CLIENT_ID, AZURE_TENANT_ID and
 # AZURE_SUBSCRIPTION_ID, and the repository secret DOORWAY_APP_KEY. Until they're set, only the tests run.
 on:

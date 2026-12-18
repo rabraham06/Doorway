@@ -22,28 +22,33 @@ anyone else's.
   that changed (`Database:MigrateOnStartup`, `Database:SeedFrom`). The floor files ship inside the deploy package,
   so GitHub never needs to reach the database.
 - **GitHub signs in with OpenID Connect.** No Azure password or publish profile is stored in GitHub. The workflow
-  gets a short-lived token for the app registration `doorway-github`, which can only change `rg-doorway`.
+  gets a short-lived token for the managed identity `doorway-github`, which can only change `rg-doorway`.
 
 ## One-time setup
 
-In [Azure Cloud Shell](https://shell.azure.com) (Bash):
+Done once, in [Azure Cloud Shell](https://shell.azure.com) (Bash). The deploy identity is a user-assigned managed
+identity, not an app registration: the UCF directory doesn't let students register apps, and a managed identity
+needs only rights on the subscription. The Azure for Students subscription allows only some regions (westus3,
+northcentralus, belgiumcentral, norwayeast, canadacentral), so everything lives in North Central US.
 
 ```bash
 SUB=$(az account show --query id -o tsv)
-for p in Microsoft.Web Microsoft.DBforPostgreSQL Microsoft.Insights Microsoft.OperationalInsights; do az provider register -n $p; done
-az group create -n rg-doorway -l eastus2
+for p in Microsoft.Web Microsoft.DBforPostgreSQL Microsoft.Insights Microsoft.OperationalInsights Microsoft.ManagedIdentity; do az provider register -n $p; done
+az group create -n rg-doorway -l northcentralus
 
-APP_ID=$(az ad app create --display-name doorway-github --query appId -o tsv)
-az ad sp create --id $APP_ID
-az role assignment create --assignee $APP_ID --role Contributor --scope /subscriptions/$SUB/resourceGroups/rg-doorway
+az identity create -g rg-doorway -n doorway-github
+PRINCIPAL_ID=$(az identity show -g rg-doorway -n doorway-github --query principalId -o tsv)
+for f in "gh-production:environment:production" "gh-pull-request:pull_request"; do
+  az identity federated-credential create -g rg-doorway --identity-name doorway-github --name ${f%%:*} \
+    --issuer https://token.actions.githubusercontent.com --subject "repo:rabraham06/doorway:${f#*:}" \
+    --audiences api://AzureADTokenExchange
+done
+az role assignment create --assignee-object-id $PRINCIPAL_ID --assignee-principal-type ServicePrincipal \
+  --role Contributor --scope /subscriptions/$SUB/resourceGroups/rg-doorway
 
-az ad app federated-credential create --id $APP_ID --parameters '{"name":"gh-production","issuer":"https://token.actions.githubusercontent.com","subject":"repo:rabraham06/doorway:environment:production","audiences":["api://AzureADTokenExchange"]}'
-az ad app federated-credential create --id $APP_ID --parameters '{"name":"gh-pull-request","issuer":"https://token.actions.githubusercontent.com","subject":"repo:rabraham06/doorway:pull_request","audiences":["api://AzureADTokenExchange"]}'
-
-echo "AZURE_CLIENT_ID=$APP_ID"; echo "AZURE_TENANT_ID=$(az account show --query tenantId -o tsv)"; echo "AZURE_SUBSCRIPTION_ID=$SUB"
+echo "AZURE_CLIENT_ID=$(az identity show -g rg-doorway -n doorway-github --query clientId -o tsv)"
+echo "AZURE_TENANT_ID=$(az account show --query tenantId -o tsv)"; echo "AZURE_SUBSCRIPTION_ID=$SUB"
 ```
-
-If `eastus2` is refused, the error lists the regions your subscription allows: use one of those.
 
 Then on GitHub, under the repository's **Settings → Secrets and variables → Actions**:
 
@@ -60,4 +65,4 @@ yourself as a required reviewer there if you want to approve each deploy.
 Push to `main`, or run the workflow by hand (Actions → API test and deploy → Run workflow). The run's summary links
 the live site. To see what a change would do first, open a pull request: its "preview" job prints Azure's what-if.
 
-To delete everything: `az group delete -n rg-doorway`.
+To delete everything: `az group delete -n rg-doorway` (this deletes the deploy identity too; redo the setup to deploy again).
