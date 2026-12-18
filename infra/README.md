@@ -38,9 +38,11 @@ az group create -n rg-doorway -l northcentralus
 
 az identity create -g rg-doorway -n doorway-github
 PRINCIPAL_ID=$(az identity show -g rg-doorway -n doorway-github --query principalId -o tsv)
-for f in "gh-production:environment:production" "gh-pull-request:pull_request"; do
+# GitHub's token names the repository with its owner and repository ids (repo:<owner>@<id>/<repo>@<id>:...).
+# Find them with: curl -s https://api.github.com/repos/rabraham06/doorway | jq '.owner.id, .id'
+for f in "gh-production-id:environment:production" "gh-pull-request-id:pull_request"; do
   az identity federated-credential create -g rg-doorway --identity-name doorway-github --name ${f%%:*} \
-    --issuer https://token.actions.githubusercontent.com --subject "repo:rabraham06/doorway:${f#*:}" \
+    --issuer https://token.actions.githubusercontent.com --subject "repo:rabraham06@187062734/Doorway@1416050138:${f#*:}" \
     --audiences api://AzureADTokenExchange
 done
 az role assignment create --assignee-object-id $PRINCIPAL_ID --assignee-principal-type ServicePrincipal \
