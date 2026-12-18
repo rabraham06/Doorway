@@ -7,8 +7,8 @@ using Npgsql;
 
 namespace Doorway.Api.Tests;
 
-// The API against a real Postgres: a fresh database per test run, migrated and seeded with the floors the app
-// ships, dropped at the end. The server comes from DOORWAY_TEST_POSTGRES (a connection string without a database),
+// The API against a real Postgres: a fresh database per test run, migrated and seeded at start-up with the floors
+// the app ships (as in Azure), dropped at the end. The server comes from DOORWAY_TEST_POSTGRES (a connection string without a database),
 // or a local Postgres with user and password "doorway" (docker compose up db). CI runs a Postgres service.
 public sealed class DatabaseFixture : IAsyncLifetime
 {
@@ -40,11 +40,11 @@ public sealed class DatabaseFixture : IAsyncLifetime
             web.UseEnvironment("Testing");
             web.UseSetting("ConnectionStrings:Doorway", ConnectionString);
             web.UseSetting("Database:MigrateOnStartup", "true");
+            web.UseSetting("Database:SeedFrom", "data");   // as in Azure: the floors deployed with the API
             web.UseSetting("Doorway:AppKey", AppKey);
         });
-        _ = Factory.Server;   // starts the app, which creates the database and runs the migrations
-        using IServiceScope scope = Factory.Services.CreateScope();
-        await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<DoorwayDb>(), DataFolder);
+        _ = Factory.Server;   // starts the app, which creates the database, migrates it and loads the floors
+        await Task.CompletedTask;
     }
 
     public DoorwayDb NewDb()

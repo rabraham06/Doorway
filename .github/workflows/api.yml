@@ -1,10 +1,16 @@
-name: API tests
+name: API test and deploy
 
-# The Doorway API (api/) against a real Postgres. Deploying to Azure comes in a later change.
+# Every change to the API, its data or its infrastructure runs the tests against a real Postgres.
+# Pull requests also preview the Azure changes (what-if); main deploys to Azure, then checks the live site.
+#
+# Azure needs, once (see infra/README.md): a managed identity with federated credentials for this repository
+# (environment "production" and pull requests), repository variables AZURE_CLIENT_ID, AZURE_TENANT_ID and
+# AZURE_SUBSCRIPTION_ID, and the repository secret DOORWAY_APP_KEY. Until they're set, only the tests run.
 on:
   push:
     paths:
       - "api/**"
+      - "infra/**"
       - "Assets/Navigation/Scripts/FloorPlan.cs"
       - "Assets/Navigation/Scripts/Walkable.cs"
       - "Assets/Navigation/Scripts/Router.cs"
@@ -14,6 +20,7 @@ on:
   pull_request:
     paths:
       - "api/**"
+      - "infra/**"
       - "Assets/Navigation/Scripts/FloorPlan.cs"
       - "Assets/Navigation/Scripts/Walkable.cs"
       - "Assets/Navigation/Scripts/Router.cs"
@@ -21,6 +28,10 @@ on:
       - "Assets/Tests/EditMode/Walks/**"
       - ".github/workflows/api.yml"
   workflow_dispatch:
+
+env:
+  DOTNET_NOLOGO: "1"
+  RESOURCE_GROUP: rg-doorway
 
 jobs:
   test:
@@ -39,10 +50,103 @@ jobs:
           --health-retries 30
     env:
       DOORWAY_TEST_POSTGRES: "Host=localhost;Port=5432;Username=doorway;Password=doorway"
-      DOTNET_NOLOGO: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
       - run: dotnet test api/Doorway.sln --logger "console;verbosity=normal"
+
+  # What a pull request would change in Azure, without changing it.
+  preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        if: vars.AZURE_CLIENT_ID != ''
+      - uses: azure/login@v2
+        if: vars.AZURE_CLIENT_ID != ''
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: What-if
+        if: vars.AZURE_CLIENT_ID != ''
+        run: |
+          az deployment group what-if --resource-group "$RESOURCE_GROUP" --template-file infra/main.bicep \
+            --parameters appServiceSku="${{ vars.APP_SERVICE_SKU || 'F1' }}" appKey="${{ secrets.DOORWAY_APP_KEY }}"
+
+  # main only: Bicep (idempotent: an unchanged template changes nothing), then the API, then a check of the live site.
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: ${{ steps.infra.outputs.url }}
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Azure set up?
+        if: vars.AZURE_CLIENT_ID == ''
+        run: echo "::notice::Azure isn't set up yet (no AZURE_CLIENT_ID repository variable), so nothing was deployed."
+
+      - uses: actions/checkout@v4
+        if: vars.AZURE_CLIENT_ID != ''
+      - uses: actions/setup-dotnet@v4
+        if: vars.AZURE_CLIENT_ID != ''
+        with:
+          dotnet-version: "10.0.x"
+      - name: Publish
+        if: vars.AZURE_CLIENT_ID != ''
+        run: dotnet publish api/Doorway.Api/Doorway.Api.csproj -c Release -o publish
+
+      - uses: azure/login@v2
+        if: vars.AZURE_CLIENT_ID != ''
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Infrastructure (Bicep)
+        id: infra
+        if: vars.AZURE_CLIENT_ID != ''
+        run: |
+          az deployment group create --name "doorway-${{ github.run_number }}" --resource-group "$RESOURCE_GROUP" \
+            --template-file infra/main.bicep \
+            --parameters appServiceSku="${{ vars.APP_SERVICE_SKU || 'F1' }}" appKey="${{ secrets.DOORWAY_APP_KEY }}" \
+            --query properties.outputs --output json > outputs.json
+          echo "webapp=$(jq -r .webAppName.value outputs.json)" >> "$GITHUB_OUTPUT"
+          echo "url=$(jq -r .url.value outputs.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy the API
+        if: vars.AZURE_CLIENT_ID != ''
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ steps.infra.outputs.webapp }}
+          package: publish
+
+      # The first request after a deploy starts the app, which migrates the database and loads the floors; on the
+      # free tier that can take a minute or two.
+      - name: Smoke test
+        if: vars.AZURE_CLIENT_ID != ''
+        env:
+          URL: ${{ steps.infra.outputs.url }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 30 "$URL/healthz"; then echo; break; fi
+            echo "not up yet ($i)"; sleep 10
+          done
+          curl -fsS --max-time 30 "$URL/healthz"
+          curl -fsS --max-time 30 "$URL/api/search?q=107" | jq -e 'any(.[]; .placeId == "107")'
+          curl -fsS --max-time 30 "$URL/api/route?floor=ba1-floor1&from=119&to=107" | jq -e '.lengthM > 0'
+          echo "::notice::Doorway is live at $URL"

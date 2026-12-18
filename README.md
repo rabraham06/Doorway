@@ -74,8 +74,11 @@ Walk logs and positioning evaluations become tables you can query. See
 | Database | PostgreSQL 16, EF Core 10 with Npgsql, `pg_trgm` for fuzzy room search |
 | Tests | xUnit with `WebApplicationFactory`, against a real Postgres |
 | Local runs | Docker, Docker Compose |
+| Hosting | Azure App Service (Linux), Azure Database for PostgreSQL flexible server, Application Insights |
+| Infrastructure as code | Bicep (`infra/`) |
+| Deploys | GitHub Actions with OpenID Connect to Azure; tests gate every deploy, then a smoke test of the live site |
 
-See [api/README.md](api/README.md).
+See [api/README.md](api/README.md) and [infra/README.md](infra/README.md).
 
 ### Testing and CI
 
@@ -100,6 +103,7 @@ Assets/
   XR/                   ARCore and XR Simulation settings
 FloorPlans/             source floor plans and Knight Hacks data
 api/                    cloud backend: buildings, room search, routes, walk-log uploads
+infra/                  Azure resources (Bicep) for the backend
 Tools/
   ba1-floor1/, hec-floor1/, campus/   data pipelines
   voice-intent/         FunctionGemma dataset, training and evaluation

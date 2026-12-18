@@ -1,4 +1,7 @@
 using System.Threading.RateLimiting;
+using Azure.Core;
+using Azure.Identity;
+using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Doorway.Api.Data;
 using Doorway.Api.Endpoints;
 using Doorway.Api.Floors;
@@ -8,7 +11,21 @@ var builder = WebApplication.CreateBuilder(args);
 
 string connection = builder.Configuration.GetConnectionString("Doorway")
     ?? throw new InvalidOperationException("Set the connection string ConnectionStrings:Doorway (env ConnectionStrings__Doorway).");
-builder.Services.AddDbContext<DoorwayDb>(options => options.UseNpgsql(connection));
+// In Azure the database has no password: the web app signs in as its managed identity, with an Entra token
+// that Npgsql refreshes well before it expires (they last about an hour).
+bool entraAuth = builder.Configuration.GetValue<bool>("Database:UseEntraAuth");
+var credential = entraAuth ? new DefaultAzureCredential() : null;
+builder.Services.AddDbContext<DoorwayDb>(options => options.UseNpgsql(connection, npgsql =>
+{
+    if (credential != null)
+        npgsql.ConfigureDataSource(source => source.UsePeriodicPasswordProvider(async (_, ct) =>
+                (await credential.GetTokenAsync(new TokenRequestContext(["https://ossrdbms-aad.database.windows.net/.default"]), ct)).Token,
+            TimeSpan.FromMinutes(30), TimeSpan.FromSeconds(10)));
+}));
+
+// Requests, dependencies (Postgres), exceptions and logs to Application Insights, when Azure gives a connection string.
+if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
+    builder.Services.AddOpenTelemetry().UseAzureMonitor();
 builder.Services.AddSingleton<FloorPlans>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.NumberHandling =
     System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals);
@@ -24,11 +41,22 @@ builder.Services.AddRateLimiter(o =>
 
 var app = builder.Build();
 
-// Local runs and tests bring the schema up to date themselves; in Azure the deploy workflow runs the migrations.
+// Brings the schema up to date at start-up: local runs, tests, and Azure (one instance, so no race).
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     using IServiceScope scope = app.Services.CreateScope();
     await scope.ServiceProvider.GetRequiredService<DoorwayDb>().Database.MigrateAsync();
+}
+
+// In Azure the deployed package carries the floor files (data/, from Assets/Navigation/Data): load any that changed.
+string? seedFrom = app.Configuration["Database:SeedFrom"];
+if (!string.IsNullOrEmpty(seedFrom) && !(args.Length > 0 && args[0] == "seed"))
+{
+    using IServiceScope scope = app.Services.CreateScope();
+    string folder = Path.Combine(AppContext.BaseDirectory, seedFrom);
+    foreach (var result in await Seeder.SeedAsync(scope.ServiceProvider.GetRequiredService<DoorwayDb>(), folder))
+        app.Logger.LogInformation("Floor {Floor}: {State} (data {Version})", result.FloorId,
+            result.Changed ? "updated" : "unchanged", result.DataVersion);
 }
 
 // `dotnet Doorway.Api.dll seed <folder>`: load the app's floor files into the database, then exit.

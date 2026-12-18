@@ -3,7 +3,7 @@
 !Assets/Navigation/Scripts/FloorPlan.cs
 !Assets/Navigation/Scripts/Walkable.cs
 !Assets/Navigation/Scripts/Router.cs
-!Assets/Navigation/Data/*.json
+!Assets/Navigation/Data/*-floor*.json
 !api/Doorway.Api/
 api/Doorway.Api/bin/
 api/Doorway.Api/obj/

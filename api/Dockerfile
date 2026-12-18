@@ -7,13 +7,12 @@ COPY Assets/Navigation/Scripts/FloorPlan.cs Assets/Navigation/Scripts/Walkable.c
 COPY api/Doorway.Api/Doorway.Api.csproj api/Doorway.Api/
 RUN dotnet restore api/Doorway.Api/Doorway.Api.csproj
 COPY api/Doorway.Api/ api/Doorway.Api/
+COPY Assets/Navigation/Data/*-floor*.json Assets/Navigation/Data/
 RUN dotnet publish api/Doorway.Api/Doorway.Api.csproj -c Release -o /app --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
-# The floors to seed from: docker compose run --rm api seed /data
-COPY Assets/Navigation/Data/*.json /data/
 USER $APP_UID
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
