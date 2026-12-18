@@ -3,8 +3,8 @@
 //   az deployment group create -g rg-doorway -f infra/main.bicep -p appKey=<secret>
 // The database has no password: the web app signs in with its managed identity (Microsoft Entra ID).
 
-@description('Region for everything. Student subscriptions may allow only some regions.')
-param location string = resourceGroup().location
+@description('Region for the resources. West US 3, not the resource group\'s North Central US: the student subscription has no App Service quota (F1 or B1) there.')
+param location string = 'westus3'
 
 @description('Region for Postgres, if the subscription allows it somewhere else than the web app.')
 param postgresLocation string = location
