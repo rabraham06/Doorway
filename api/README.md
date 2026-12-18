@@ -1,8 +1,8 @@
 # Doorway API
 
 A small web service for Doorway: buildings, floors and room search across campus, walking routes, and the walk logs
-phones upload. ASP.NET Core 10 and PostgreSQL. It is built to run on Azure App Service with Azure Database for
-PostgreSQL. Until that is set up, it runs on your computer.
+phones upload. ASP.NET Core 10 and PostgreSQL. It runs on Azure App Service with Azure Database for PostgreSQL
+([infra/](../infra/README.md)), and on your computer with Docker.
 
 The app keeps working offline. The API adds what needs a network: floors updated without a new APK, search across
 buildings, and walk logs that reach the team without `adb`.
@@ -36,8 +36,7 @@ With Docker (nothing else to install):
 
 ```sh
 cd api
-docker compose up --build -d              # API on http://localhost:8080, Postgres on localhost:5432
-docker compose run --rm api seed /data    # load the floors
+docker compose up --build -d              # API on http://localhost:8080 (floors load at start), Postgres on localhost:5432
 curl "http://localhost:8080/api/route?floor=ba1-floor1&from=119&to=107"
 ```
 
@@ -76,5 +75,10 @@ dotnet ef migrations add <Name> --project Doorway.Api --output-dir Data/Migratio
 | Setting | Environment variable | What |
 |---|---|---|
 | `ConnectionStrings:Doorway` | `ConnectionStrings__Doorway` | The Postgres connection string |
-| `Database:MigrateOnStartup` | `Database__MigrateOnStartup` | Apply migrations at start (local runs and tests; in Azure the deploy does it) |
+| `Database:MigrateOnStartup` | `Database__MigrateOnStartup` | Apply new migrations at start |
 | `Doorway:AppKey` | `Doorway__AppKey` | The key the app sends with uploads. Without it, uploads are refused |
+| `Database:SeedFrom` | `Database__SeedFrom` | Load changed floor files from this folder at start (`data`, deployed with the API) |
+| `Database:UseEntraAuth` | `Database__UseEntraAuth` | Sign in to Postgres with the managed identity's Entra token instead of a password (Azure) |
+| `APPLICATIONINSIGHTS_CONNECTION_STRING` | same | Send telemetry to Application Insights |
+
+Azure sets these itself: see [infra/README.md](../infra/README.md).

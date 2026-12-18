@@ -16,11 +16,19 @@
     <Compile Include="../../Assets/Navigation/Scripts/Router.cs" Link="Unity/Router.cs" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
+    <PackageReference Include="Azure.Monitor.OpenTelemetry.AspNetCore" Version="1.6.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+  </ItemGroup>
+
+  <!-- The floors the app ships, deployed with the API (data/) and loaded at start-up when Database:SeedFrom says so. -->
+  <ItemGroup>
+    <Content Include="../../Assets/Navigation/Data/*-floor*.json" Link="data/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- Unity's scripts predate nullable annotations. -->
