@@ -6,8 +6,8 @@
 @description('Region for the resources. West US 3, not the resource group\'s North Central US: the student subscription has no App Service quota (F1 or B1) there.')
 param location string = 'westus3'
 
-@description('Region for Postgres, if the subscription allows it somewhere else than the web app.')
-param postgresLocation string = location
+@description('Region for Postgres. The student subscription gets SkuNotAvailable for Burstable B1ms in West US 3, so it stays in the resource group\'s region.')
+param postgresLocation string = resourceGroup().location
 
 @description('F1 is free (60 CPU minutes a day, sleeps when idle). B1 is about $13 a month and stays awake.')
 @allowed(['F1', 'B1'])
