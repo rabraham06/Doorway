@@ -6,8 +6,8 @@
 @description('Region for the resources. West US 3, not the resource group\'s North Central US: the student subscription has no App Service quota (F1 or B1) there.')
 param location string = 'westus3'
 
-@description('Region for Postgres. The student subscription gets SkuNotAvailable for Burstable B1ms in West US 3, so it stays in the resource group\'s region.')
-param postgresLocation string = resourceGroup().location
+@description('Region for Postgres. For this student subscription, Burstable B1ms failed in West US 3 (SkuNotAvailable) and North Central US (RegionalAllocationFailed).')
+param postgresLocation string = 'canadacentral'
 
 @description('F1 is free (60 CPU minutes a day, sleeps when idle). B1 is about $13 a month and stays awake.')
 @allowed(['F1', 'B1'])
@@ -19,7 +19,8 @@ param appKey string
 
 var suffix = uniqueString(resourceGroup().id)
 var webAppName = 'doorway-${suffix}'
-var postgresName = 'doorway-pg-${suffix}'
+// The region is in the name: a failed server keeps its name in the old region, so moving regions needs a new name.
+var postgresName = 'doorway-pg-${postgresLocation}-${suffix}'
 var databaseName = 'doorway'
 var alwaysAwake = appServiceSku != 'F1'
 
@@ -112,16 +113,19 @@ resource database 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-0
 }
 
 // Only Azure services (the web app) can reach the server; nothing on the open internet.
+// The server takes one change at a time (ServerIsBusy otherwise), so its children run in a chain:
+// extensions, database, firewall rule, administrator.
 resource allowAzure 'Microsoft.DBforPostgreSQL/flexibleServers/firewallRules@2024-08-01' = {
   parent: postgres
   name: 'AllowAzureServices'
+  dependsOn: [database]
   properties: { startIpAddress: '0.0.0.0', endIpAddress: '0.0.0.0' }
 }
 
 // The web app's managed identity is the database's Entra administrator: it runs the migrations at start-up.
 module webAdmin 'modules/postgres-admin.bicep' = {
   name: 'postgres-admin'
-  dependsOn: [database, allowAzure]
+  dependsOn: [allowAzure]
   params: {
     postgresName: postgres.name
     principalId: web.identity.principalId

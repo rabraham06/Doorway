@@ -31,7 +31,7 @@ identity, not an app registration: the UCF directory doesn't let students regist
 needs only rights on the subscription. The Azure for Students subscription allows only some regions (westus3,
 northcentralus, belgiumcentral, norwayeast, canadacentral). The resource group and the deploy identity live in North
 Central US, but its App Service quota is 0 (F1 and B1), so `main.bicep` puts the app in West US 3, where F1 validates.
-Postgres B1ms fails in West US 3 with SkuNotAvailable, so the database stays in North Central US. Check another region with
+Postgres B1ms failed in West US 3 (SkuNotAvailable) and North Central US (no capacity), so the database is in Canada Central. Check another region with
 `az deployment group validate -g rg-doorway -f infra/main.bicep -p appKey=test location=<region>`.
 
 ```bash
