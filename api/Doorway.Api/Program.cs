@@ -72,6 +72,10 @@ if (args.Length > 0 && args[0] == "seed")
 
 app.UseRateLimiter();
 
+// The web map (wwwroot/index.html) at /.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 // App Service's health check and the deploy's smoke test: the database answers and its schema is current.
 app.MapGet("/healthz", async (DoorwayDb db, CancellationToken ct) =>
 {
@@ -84,6 +88,7 @@ app.MapGet("/healthz", async (DoorwayDb db, CancellationToken ct) =>
 });
 
 app.MapFloorEndpoints();
+app.MapMapImages();
 app.MapWalkEndpoints();
 
 app.Run();

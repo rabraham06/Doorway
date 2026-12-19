@@ -7,7 +7,7 @@ COPY Assets/Navigation/Scripts/FloorPlan.cs Assets/Navigation/Scripts/Walkable.c
 COPY api/Doorway.Api/Doorway.Api.csproj api/Doorway.Api/
 RUN dotnet restore api/Doorway.Api/Doorway.Api.csproj
 COPY api/Doorway.Api/ api/Doorway.Api/
-COPY Assets/Navigation/Data/*-floor*.json Assets/Navigation/Data/
+COPY Assets/Navigation/Data/*-floor*.json Assets/Navigation/Data/*-floor*-map-campus.png Assets/Navigation/Data/
 RUN dotnet publish api/Doorway.Api/Doorway.Api.csproj -c Release -o /app --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0

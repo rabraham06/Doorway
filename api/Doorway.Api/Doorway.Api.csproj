@@ -29,6 +29,9 @@
   <ItemGroup>
     <Content Include="../../Assets/Navigation/Data/*-floor*.json" Link="data/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Each floor's map picture (the app's "campus" theme), for the web map at /. -->
+    <Content Include="../../Assets/Navigation/Data/*-floor*-map-campus.png" Link="maps/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- Unity's scripts predate nullable annotations. -->
