@@ -113,16 +113,19 @@ resource database 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-0
 }
 
 // Only Azure services (the web app) can reach the server; nothing on the open internet.
+// The server takes one change at a time (ServerIsBusy otherwise), so its children run in a chain:
+// extensions, database, firewall rule, administrator.
 resource allowAzure 'Microsoft.DBforPostgreSQL/flexibleServers/firewallRules@2024-08-01' = {
   parent: postgres
   name: 'AllowAzureServices'
+  dependsOn: [database]
   properties: { startIpAddress: '0.0.0.0', endIpAddress: '0.0.0.0' }
 }
 
 // The web app's managed identity is the database's Entra administrator: it runs the migrations at start-up.
 module webAdmin 'modules/postgres-admin.bicep' = {
   name: 'postgres-admin'
-  dependsOn: [database, allowAzure]
+  dependsOn: [allowAzure]
   params: {
     postgresName: postgres.name
     principalId: web.identity.principalId
