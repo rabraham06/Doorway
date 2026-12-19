@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Doorway: UCF indoor maps</title>
+  <meta name="description" content="Search rooms and get walking directions inside UCF buildings. The web view of the Doorway app's cloud API.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="panel">
+    <header class="brand">
+      <h1>Doorway</h1>
+      <p>Indoor maps and walking directions for UCF buildings</p>
+    </header>
+
+    <div class="field">
+      <label for="floor">Building</label>
+      <select id="floor"></select>
+    </div>
+
+    <form id="search-form" class="field" role="search" autocomplete="off">
+      <label for="search">Find a room</label>
+      <input id="search" type="search" placeholder="Try 107, lecture hall or restroom">
+      <ul id="results" class="results" hidden></ul>
+    </form>
+
+    <section id="place" class="card" hidden>
+      <p class="kind" id="place-kind"></p>
+      <h2 id="place-name"></h2>
+      <p id="place-detail" class="muted"></p>
+      <div class="actions">
+        <button id="go-from" type="button" class="secondary">Start here</button>
+        <button id="go-to" type="button">Directions here</button>
+      </div>
+    </section>
+
+    <section id="route" class="card" hidden>
+      <div class="route-ends">
+        <span><b>From</b> <span id="route-from">Pick a start</span></span>
+        <span><b>To</b> <span id="route-to">Pick a destination</span></span>
+      </div>
+      <p id="route-summary" class="summary"></p>
+      <ol id="steps" class="steps"></ol>
+      <button id="route-clear" type="button" class="link">Clear route</button>
+    </section>
+
+    <p id="status" class="status" role="status"></p>
+
+    <footer class="foot">
+      <p id="stats" class="muted"></p>
+      <p class="muted">Served by the Doorway API on Azure App Service, with Azure Database for PostgreSQL.
+        Routes come from the app's own C# router.</p>
+      <p><a href="api/buildings">API</a> · <a href="healthz">Health</a> ·
+        <a href="https://github.com/rabraham06/Doorway">GitHub</a></p>
+    </footer>
+  </aside>
+
+  <main class="map-wrap">
+    <svg id="map" class="map" role="img" aria-label="Floor map"></svg>
+    <div class="zoom">
+      <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+      <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+      <button type="button" id="zoom-fit" aria-label="Fit the floor">⤢</button>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
