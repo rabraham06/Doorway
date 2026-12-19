@@ -19,7 +19,8 @@ param appKey string
 
 var suffix = uniqueString(resourceGroup().id)
 var webAppName = 'doorway-${suffix}'
-var postgresName = 'doorway-pg-${suffix}'
+// The region is in the name: a failed server keeps its name in the old region, so moving regions needs a new name.
+var postgresName = 'doorway-pg-${postgresLocation}-${suffix}'
 var databaseName = 'doorway'
 var alwaysAwake = appServiceSku != 'F1'
 
