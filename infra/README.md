@@ -5,9 +5,10 @@ on every push to `main` that touches the API, its data or this folder.
 
 | Resource | Tier | What it's for |
 |---|---|---|
-| App Service plan (Linux) and web app `doorway-<suffix>` | F1 (free) by default; B1 with `APP_SERVICE_SKU=B1` | The API and, later, the web page. .NET 10, HTTPS only |
-| Azure Database for PostgreSQL, flexible server `doorway-pg-<suffix>` | Burstable B1ms, 32 GB, Postgres 16 | Buildings, floors, places, walk logs. Password sign-in is off: only Microsoft Entra ID |
+| App Service plan (Linux) and web app `doorway-<suffix>` | F1 (free) by default; B1 with `APP_SERVICE_SKU=B1` | The API and the web map at `/`. .NET 10, HTTPS only |
+| Azure Database for PostgreSQL, flexible server `doorway-pg-<region>-<suffix>` | Burstable B1ms, 32 GB, Postgres 16 | Buildings, floors, places, walk logs. Password sign-in is off: only Microsoft Entra ID |
 | Log Analytics workspace and Application Insights | Pay as you go, capped at 1 GB a day | Requests, failures, database calls and logs from the API |
+| Availability test and two alerts (`modules/monitoring.bicep`) | Free | `/healthz` from three US locations every 5 minutes; alerts when it fails from two of them, or on more than 5 server errors in 15 minutes |
 
 `<suffix>` is a hash of the resource group's id, so the names stay the same on every deploy and don't clash with
 anyone else's.
@@ -58,7 +59,8 @@ echo "AZURE_TENANT_ID=$(az account show --query tenantId -o tsv)"; echo "AZURE_S
 Then on GitHub, under the repository's **Settings → Secrets and variables → Actions**:
 
 - **Variables:** `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (the values printed above). Optional:
-  `APP_SERVICE_SKU` = `B1` when you want the site always awake.
+  `APP_SERVICE_SKU` = `B1` when you want the site always awake, and `ALERT_EMAIL` = the address alerts should email.
+  Without `ALERT_EMAIL` the alerts still fire, but only show in the portal under Monitor → Alerts.
 - **Secret:** `DOORWAY_APP_KEY`, any long random string (for example from `openssl rand -hex 32`). The Android app
   will send it with walk-log uploads.
 
