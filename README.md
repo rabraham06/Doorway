@@ -74,7 +74,9 @@ Walk logs and positioning evaluations become tables you can query. See
 | Database | PostgreSQL 16, EF Core 10 with Npgsql, `pg_trgm` for fuzzy room search |
 | Tests | xUnit with `WebApplicationFactory`, against a real Postgres |
 | Local runs | Docker, Docker Compose |
-| Hosting | Azure App Service (Linux), Azure Database for PostgreSQL flexible server, Application Insights |
+| Web map | Plain HTML, CSS and JavaScript (SVG) served by the API at `/`: room search and walking directions |
+| Hosting | Azure App Service (Linux), Azure Database for PostgreSQL flexible server |
+| Monitoring | Application Insights with OpenTelemetry, an availability test on `/healthz`, alerts on downtime and server errors |
 | Infrastructure as code | Bicep (`infra/`) |
 | Deploys | GitHub Actions with OpenID Connect to Azure; tests gate every deploy, then a smoke test of the live site |
 

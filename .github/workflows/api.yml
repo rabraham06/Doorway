@@ -78,7 +78,8 @@ jobs:
         if: vars.AZURE_CLIENT_ID != ''
         run: |
           az deployment group what-if --resource-group "$RESOURCE_GROUP" --template-file infra/main.bicep \
-            --parameters appServiceSku="${{ vars.APP_SERVICE_SKU || 'F1' }}" appKey="${{ secrets.DOORWAY_APP_KEY }}"
+            --parameters appServiceSku="${{ vars.APP_SERVICE_SKU || 'F1' }}" appKey="${{ secrets.DOORWAY_APP_KEY }}" \
+            alertEmail="${{ vars.ALERT_EMAIL }}"
 
   # main only: Bicep (idempotent: an unchanged template changes nothing), then the API, then a check of the live site.
   deploy:
@@ -123,7 +124,7 @@ jobs:
         run: |
           az deployment group create --name "doorway-${{ github.run_number }}" --resource-group "$RESOURCE_GROUP" \
             --template-file infra/main.bicep \
-            --parameters appServiceSku="${{ vars.APP_SERVICE_SKU || 'F1' }}" appKey="${{ secrets.DOORWAY_APP_KEY }}" \
+            --parameters appServiceSku="${{ vars.APP_SERVICE_SKU || 'F1' }}" appKey="${{ secrets.DOORWAY_APP_KEY }}" alertEmail="${{ vars.ALERT_EMAIL }}" \
             --query properties.outputs --output json > outputs.json
           echo "webapp=$(jq -r .webAppName.value outputs.json)" >> "$GITHUB_OUTPUT"
           echo "url=$(jq -r .url.value outputs.json)" >> "$GITHUB_OUTPUT"
@@ -149,4 +150,6 @@ jobs:
           curl -fsS --max-time 30 "$URL/healthz"
           curl -fsS --max-time 30 "$URL/api/search?q=107" | jq -e 'any(.[]; .placeId == "107")'
           curl -fsS --max-time 30 "$URL/api/route?floor=ba1-floor1&from=119&to=107" | jq -e '.lengthM > 0'
+          curl -fsS --max-time 30 "$URL/" | grep -q "<title>Doorway"
+          curl -fsS --max-time 30 -o /dev/null "$URL/maps/ba1-floor1.png"
           echo "::notice::Doorway is live at $URL"

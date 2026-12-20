@@ -18,6 +18,8 @@ buildings, and walk logs that reach the team without `adb`.
 | `POST /api/walks` | A walk log as `PoseLog.cs` writes it (gzip welcome). Headers `X-Doorway-Key`, `X-Doorway-Device`, `X-Doorway-Log`. The same log sent twice is stored once |
 | `GET /api/stats` | Per app version: logs, walks, arrival rate, checkpoint count and median checkpoint error |
 | `GET /healthz` | 200 when the database answers and its schema is current |
+| `GET /` | The web map: pick a building, search rooms and get walking directions (`wwwroot/`) |
+| `GET /maps/{floor}.png` | A floor's map picture, for the web map |
 
 ## How it fits the app
 

@@ -1,4 +1,4 @@
-// Doorway on Azure: the API on App Service, Azure Database for PostgreSQL, and Application Insights.
+// Doorway on Azure: the API on App Service, Azure Database for PostgreSQL, and Application Insights with alerts.
 // Deployed into one resource group (rg-doorway) by .github/workflows/api.yml:
 //   az deployment group create -g rg-doorway -f infra/main.bicep -p appKey=<secret>
 // The database has no password: the web app signs in with its managed identity (Microsoft Entra ID).
@@ -16,6 +16,9 @@ param appServiceSku string = 'F1'
 @description('The key the Android app sends with walk-log uploads.')
 @secure()
 param appKey string
+
+@description('Where monitoring alerts are emailed (repository variable ALERT_EMAIL). Empty: alerts only show in the portal.')
+param alertEmail string = ''
 
 var suffix = uniqueString(resourceGroup().id)
 var webAppName = 'doorway-${suffix}'
@@ -130,6 +133,19 @@ module webAdmin 'modules/postgres-admin.bicep' = {
     postgresName: postgres.name
     principalId: web.identity.principalId
     principalName: webAppName
+  }
+}
+
+// Availability test on /healthz, and alerts for downtime and server errors.
+module monitoring 'modules/monitoring.bicep' = {
+  name: 'monitoring'
+  params: {
+    location: location
+    suffix: suffix
+    insightsId: insights.id
+    webAppId: web.id
+    url: 'https://${web.properties.defaultHostName}'
+    alertEmail: alertEmail
   }
 }
 

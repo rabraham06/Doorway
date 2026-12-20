@@ -4,6 +4,7 @@
 !Assets/Navigation/Scripts/Walkable.cs
 !Assets/Navigation/Scripts/Router.cs
 !Assets/Navigation/Data/*-floor*.json
+!Assets/Navigation/Data/*-floor*-map-campus.png
 !api/Doorway.Api/
 api/Doorway.Api/bin/
 api/Doorway.Api/obj/
