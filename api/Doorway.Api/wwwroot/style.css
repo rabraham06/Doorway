@@ -19,12 +19,11 @@ body { display: flex; background: var(--paper); }
   background: #fff; border-right: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 16px;
 }
-.brand h1 { margin: 0; font-size: 26px; letter-spacing: -0.5px; }
-.brand h1::before {
-  content: ""; display: inline-block; width: 12px; height: 22px; margin-right: 8px; vertical-align: -2px;
-  border: 3px solid var(--ink); border-bottom: none; border-radius: 3px 3px 0 0; background: var(--gold);
-}
-.brand p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+/* The app's icon over its name, centred, as on the app's splash. The icon is square (72 x 72). */
+.brand { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 4px 0 8px; }
+.brand img { width: 72px; height: 72px; display: block; }
+.brand h1 { margin: 12px 0 0; font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -0.3px; color: #0f1024; }
+.brand p { margin: 4px 0 0; font-size: 15px; color: #47485a; }
 
 .field { display: flex; flex-direction: column; gap: 6px; position: relative; }
 label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
