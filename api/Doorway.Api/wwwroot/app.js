@@ -184,12 +184,14 @@ svg.addEventListener("wheel", e => {
   zoomAt(Math.exp(e.deltaY * 0.0015), e.clientX, e.clientY);
 }, { passive: false });
 
+// The map only captures the pointer once it has moved: capturing on pointerdown would send the click to the
+// SVG instead of the room label or icon under it, so nothing on the map could be picked.
 const pointers = new Map();
-let drag = null, pinch = null;
+let drag = null, pinch = null, suppressClick = false;
 svg.addEventListener("pointerdown", e => {
-  svg.setPointerCapture(e.pointerId);
+  if (pointers.size === 0) suppressClick = false;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 1) drag = { start: toSvg(e.clientX, e.clientY), moved: false };
+  if (pointers.size === 1) drag = { start: toSvg(e.clientX, e.clientY), client: { x: e.clientX, y: e.clientY }, moved: false };
   if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
     pinch = Math.hypot(a.x - b.x, a.y - b.y);
@@ -205,22 +207,29 @@ svg.addEventListener("pointermove", e => {
     zoomAt(pinch / d, (a.x + b.x) / 2, (a.y + b.y) / 2);
     pinch = d;
   } else if (drag) {
-    const now = toSvg(e.clientX, e.clientY);
-    const dx = now.x - drag.start.x, dy = now.y - drag.start.y;
-    if (Math.abs(dx) + Math.abs(dy) > 0) {
+    if (!drag.moved) {
+      if (Math.hypot(e.clientX - drag.client.x, e.clientY - drag.client.y) < 4) return;
       drag.moved = true;
+      svg.setPointerCapture(e.pointerId);
       svg.classList.add("dragging");
-      setView({ ...state.view, x: state.view.x - dx, y: state.view.y - dy });
     }
+    const now = toSvg(e.clientX, e.clientY);
+    setView({ ...state.view, x: state.view.x - (now.x - drag.start.x), y: state.view.y - (now.y - drag.start.y) });
   }
 });
 function endPointer(e) {
+  if (drag && drag.moved) suppressClick = true;
   pointers.delete(e.pointerId);
   if (pointers.size < 2) pinch = null;
   if (pointers.size === 0) { drag = null; svg.classList.remove("dragging"); }
 }
 svg.addEventListener("pointerup", endPointer);
 svg.addEventListener("pointercancel", endPointer);
+// A drag that ends over a label isn't a tap on it.
+svg.addEventListener("click", e => {
+  if (suppressClick) { e.stopPropagation(); e.preventDefault(); }
+  suppressClick = false;
+}, true);
 $("zoom-in").onclick = () => zoomAt(1 / 1.5);
 $("zoom-out").onclick = () => zoomAt(1.5);
 $("zoom-fit").onclick = fit;
