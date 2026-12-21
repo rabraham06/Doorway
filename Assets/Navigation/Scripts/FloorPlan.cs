@@ -22,13 +22,17 @@ public class FloorPlan
     [NonSerialized] Dictionary<string, int> m_NodeIndex;
     [NonSerialized] int m_IndexedCount = -1;
 
+    // Where Load gets a floor's JSON: the asset's own text, unless this says otherwise. In the app, FloorUpdater
+    // sets it to hand back a newer copy of the floor from the Doorway API, when one is cached and fits the asset.
+    public static Func<TextAsset, string> TextSource;
+
     // Throws FormatException naming what's wrong (an unknown node, a duplicate id, a second piece of walkway...),
     // so broken data fails here, at load, and not deep inside the Router mid-walk.
     public static FloorPlan Load(TextAsset json)
     {
         if (json == null)
             throw new ArgumentNullException(nameof(json), "No floor plan JSON assigned.");
-        FloorPlan plan = JsonUtility.FromJson<FloorPlan>(json.text);
+        FloorPlan plan = JsonUtility.FromJson<FloorPlan>(TextSource?.Invoke(json) ?? json.text);
         if (plan == null)
             throw new FormatException($"{json.name}: not a floor plan.");
         string problem = plan.Problem();

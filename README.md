@@ -80,6 +80,24 @@ Walk logs and positioning evaluations become tables you can query. See
 | Infrastructure as code | Bicep (`infra/`) |
 | Deploys | GitHub Actions with OpenID Connect to Azure; tests gate every deploy, then a smoke test of the live site |
 
+Live at **https://doorway-dgv3xj2hdgvr6.azurewebsites.net** (the web map; the API is under `/api`).
+
+```mermaid
+flowchart LR
+    phone["Android app<br/>(Unity, works offline)"] -- "newer floors<br/>(FloorUpdater)" --> api
+    browser["Web map<br/>(browser)"] --> api
+    subgraph azure["Azure"]
+        api["Doorway API<br/>App Service, .NET 10"] -- "managed identity<br/>(no password)" --> pg[("PostgreSQL<br/>flexible server")]
+        api -- "OpenTelemetry" --> ai["Application Insights<br/>availability test, alerts"]
+    end
+    gh["GitHub Actions"] -- "tests, Bicep, deploy<br/>(OpenID Connect)" --> azure
+```
+
+The app ships every floor in the APK and never needs the network. A few seconds after it opens, it asks the API
+for each floor's data version and downloads any floor that changed (`FloorUpdater.cs`). A download is used from
+the next start, and only if its geometry matches the floor in the APK (`FloorUpdates.cs`): new room names and
+details reach phones without a new APK, while a floor with new walls or walkways still needs one.
+
 See [api/README.md](api/README.md) and [infra/README.md](infra/README.md).
 
 ### Testing and CI
