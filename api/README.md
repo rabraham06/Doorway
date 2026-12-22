@@ -21,6 +21,11 @@ buildings, and walk logs that reach the team without `adb`.
 | `GET /` | The web map: pick a building, search rooms and get walking directions (`wwwroot/`) |
 | `GET /maps/{floor}.png` | A floor's map picture, for the web map |
 
+The API and `/healthz` are for programs: the web map's scripts, the Android app, the deploy's smoke test and Azure's
+availability test. A browser tab opened on them (the browser sends `Sec-Fetch-Dest: document`) gets a 404. This
+keeps them off casual browsing only: the web map itself calls the API, so anyone can still see those calls in the
+browser's developer tools or make them with curl. Writes (`POST /api/walks`) need the app key.
+
 ## How it fits the app
 
 - **Same routing as the phone.** The project compiles the app's own `FloorPlan.cs`, `Walkable.cs` and `Router.cs`

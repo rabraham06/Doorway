@@ -31,6 +31,34 @@ public class WebMapTests(DatabaseFixture db)
     }
 
     [Theory]
+    [InlineData("/api/buildings")]
+    [InlineData("/api/search?q=107")]
+    [InlineData("/healthz")]
+    public async Task Api_is_not_for_browser_tabs(string path)
+    {
+        // Typed into the address bar: not found.
+        var tab = new HttpRequestMessage(HttpMethod.Get, path);
+        tab.Headers.Add("Sec-Fetch-Dest", "document");
+        tab.Headers.Add("Sec-Fetch-Mode", "navigate");
+        Assert.Equal(HttpStatusCode.NotFound, (await m_Client.SendAsync(tab)).StatusCode);
+
+        // The web map's fetch(), and callers without the header (the app, curl, Azure): served.
+        var script = new HttpRequestMessage(HttpMethod.Get, path);
+        script.Headers.Add("Sec-Fetch-Dest", "empty");
+        script.Headers.Add("Sec-Fetch-Mode", "cors");
+        Assert.Equal(HttpStatusCode.OK, (await m_Client.SendAsync(script)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await m_Client.GetAsync(path)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Map_page_still_opens_in_a_browser_tab()
+    {
+        var tab = new HttpRequestMessage(HttpMethod.Get, "/");
+        tab.Headers.Add("Sec-Fetch-Dest", "document");
+        Assert.Equal(HttpStatusCode.OK, (await m_Client.SendAsync(tab)).StatusCode);
+    }
+
+    [Theory]
     [InlineData("/maps/nope-floor9.png")]
     [InlineData("/maps/..%2Fdata%2Fba1-floor1.png")]
     public async Task Unknown_map_pictures_are_not_found(string path) =>
