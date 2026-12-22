@@ -72,6 +72,22 @@ if (args.Length > 0 && args[0] == "seed")
 
 app.UseRateLimiter();
 
+// The API and the health check are for the web map's scripts, the Android app, the deploy's smoke test and Azure's
+// monitoring, not for reading in a browser tab: a page typed into the address bar or opened from a link (the
+// browser marks it Sec-Fetch-Dest: document) gets a 404. The map's own fetch() calls are marked "empty", and the
+// app, curl and Azure send no such header, so they're unaffected.
+app.Use(async (http, next) =>
+{
+    PathString path = http.Request.Path;
+    if ((path.StartsWithSegments("/api") || path.StartsWithSegments("/healthz"))
+        && http.Request.Headers["Sec-Fetch-Dest"] == "document")
+    {
+        http.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next(http);
+});
+
 // The web map (wwwroot/index.html) at /.
 app.UseDefaultFiles();
 app.UseStaticFiles();
