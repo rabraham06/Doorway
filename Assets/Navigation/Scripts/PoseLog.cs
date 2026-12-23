@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -7,6 +8,7 @@ using UnityEngine;
 // A walk's poses, frame by frame, for tuning the position filter afterwards: one CSV per walk in
 // <persistentDataPath>/walks, the last KeepFiles kept. On the phone:
 //   adb pull /sdcard/Android/data/com.ayansyed.doorway/files/walks
+// or, with "Share walk logs" on in Settings, WalkUploader sends each finished one to the Doorway API.
 // Lines are formatted by hand into one buffer and written once a second, so a frame costs no garbage and no I/O.
 // FilterTests replays these files. Rows, by their first field:
 //   b,t,yaw,camx,camz,x,z,endx,endz      the start: Begin's plan yaw, the camera (world x, z), the door spot and the
@@ -49,16 +51,25 @@ public sealed class PoseLog
     const float FlushSeconds = 1f;
     static readonly long[] s_Pow10 = { 1, 10, 100, 1000, 10000, 100000 };
 
+    // The logs being written now: WalkUploader leaves them alone.
+    static readonly HashSet<string> s_Open = new HashSet<string>();
+
     StreamWriter m_Writer;
+    readonly string m_Path;
     readonly StringBuilder m_Line = new StringBuilder(32 * 1024);
     char[] m_Chars = new char[32 * 1024];
     readonly char[] m_Digits = new char[24];
     readonly double m_Start;
     float m_NextFlush;
 
-    PoseLog(StreamWriter writer)
+    public static bool AnyOpen => s_Open.Count > 0;
+    public static bool IsOpen(string path) => s_Open.Contains(path);
+
+    PoseLog(string path)
     {
-        m_Writer = writer;
+        m_Writer = new StreamWriter(path, false, new UTF8Encoding(false), 64 * 1024);
+        m_Path = path;
+        s_Open.Add(path);
         m_Start = Time.realtimeSinceStartupAsDouble;
         m_NextFlush = Time.unscaledTime + FlushSeconds;
     }
@@ -75,7 +86,7 @@ public sealed class PoseLog
             string path = Path.Combine(folder, name + ".csv");
             for (int n = 2; File.Exists(path); n++)
                 path = Path.Combine(folder, $"{name}-{n}.csv");
-            var log = new PoseLog(new StreamWriter(path, false, new UTF8Encoding(false), 64 * 1024));
+            var log = new PoseLog(path);
             log.m_Line.Append("# Doorway walk from ").Append(from).Append(" to ").Append(to).Append(", ")
                 .Append(Application.version).Append('\n');
             log.Row('b');
@@ -108,7 +119,7 @@ public sealed class PoseLog
             string path = Path.Combine(folder, name + ".csv");
             for (int n = 2; File.Exists(path); n++)
                 path = Path.Combine(folder, $"{name}-{n}.csv");
-            var log = new PoseLog(new StreamWriter(path, false, new UTF8Encoding(false), 64 * 1024));
+            var log = new PoseLog(path);
             log.m_Line.Append("# Doorway ").Append(what).Append(", ").Append(Application.version).Append('\n');
             return log;
         }
@@ -287,6 +298,7 @@ public sealed class PoseLog
         {
         }
         m_Writer = null;
+        s_Open.Remove(m_Path);
         m_Line.Clear();
     }
 
