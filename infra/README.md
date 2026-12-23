@@ -8,7 +8,8 @@ on every push to `main` that touches the API, its data or this folder.
 | App Service plan (Linux) and web app `doorway-<suffix>` | F1 (free) by default; B1 with `APP_SERVICE_SKU=B1` | The API and the web map at `/`. .NET 10, HTTPS only |
 | Azure Database for PostgreSQL, flexible server `doorway-pg-<region>-<suffix>` | Burstable B1ms, 32 GB, Postgres 16 | Buildings, floors, places, walk logs. Password sign-in is off: only Microsoft Entra ID |
 | Log Analytics workspace and Application Insights | Pay as you go, capped at 1 GB a day | Requests, failures, database calls and logs from the API |
-| Availability test and two alerts (`modules/monitoring.bicep`) | Free | `/healthz` from three US locations every 5 minutes; alerts when it fails from two of them, or on more than 5 server errors in 15 minutes |
+| Alerts (`modules/monitoring.bicep`) | Free | More than 5 server errors in 15 minutes. An availability test on `/healthz` (three US locations every 5 minutes) is there but off: it costs about $13 a month. Turn it on with `availabilityTest=true` |
+| Uptime check (`.github/workflows/uptime.yml`) | Free (GitHub Actions) | `/healthz`, search, a route and the web map every 30 minutes; GitHub emails you when a run fails |
 
 `<suffix>` is a hash of the resource group's id, so the names stay the same on every deploy and don't clash with
 anyone else's.

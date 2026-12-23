@@ -20,6 +20,9 @@ param appKey string
 @description('Where monitoring alerts are emailed (repository variable ALERT_EMAIL). Empty: alerts only show in the portal.')
 param alertEmail string = ''
 
+@description('Run Application Insights\' paid availability test (about $13 a month). Off: GitHub Actions checks the site instead.')
+param availabilityTest bool = false
+
 var suffix = uniqueString(resourceGroup().id)
 var webAppName = 'doorway-${suffix}'
 // The region is in the name: a failed server keeps its name in the old region, so moving regions needs a new name.
@@ -146,6 +149,7 @@ module monitoring 'modules/monitoring.bicep' = {
     webAppId: web.id
     url: 'https://${web.properties.defaultHostName}'
     alertEmail: alertEmail
+    availabilityTest: availabilityTest
   }
 }
 
