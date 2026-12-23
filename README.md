@@ -76,7 +76,7 @@ Walk logs and positioning evaluations become tables you can query. See
 | Local runs | Docker, Docker Compose |
 | Web map | Plain HTML, CSS and JavaScript (SVG) served by the API at `/`: room search and walking directions |
 | Hosting | Azure App Service (Linux), Azure Database for PostgreSQL flexible server |
-| Monitoring | Application Insights with OpenTelemetry, an availability test on `/healthz`, alerts on downtime and server errors |
+| Monitoring | Application Insights with OpenTelemetry, an alert on server errors, and a scheduled GitHub Actions uptime check of the live site |
 | Infrastructure as code | Bicep (`infra/`) |
 | Deploys | GitHub Actions with OpenID Connect to Azure; tests gate every deploy, then a smoke test of the live site |
 
@@ -88,9 +88,10 @@ flowchart LR
     browser["Web map<br/>(browser)"] --> api
     subgraph azure["Azure"]
         api["Doorway API<br/>App Service, .NET 10"] -- "managed identity<br/>(no password)" --> pg[("PostgreSQL<br/>flexible server")]
-        api -- "OpenTelemetry" --> ai["Application Insights<br/>availability test, alerts"]
+        api -- "OpenTelemetry" --> ai["Application Insights<br/>alerts"]
     end
     gh["GitHub Actions"] -- "tests, Bicep, deploy<br/>(OpenID Connect)" --> azure
+    gh -- "uptime check<br/>every 30 min" --> api
 ```
 
 The app ships every floor in the APK and never needs the network. A few seconds after it opens, it asks the API
