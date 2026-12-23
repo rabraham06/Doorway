@@ -32,6 +32,18 @@ buildings, and walk logs that reach the team without `adb`.
 - **Same walk-log reading.** `Walks/WalkLog.cs` reads logs the way `Tools/databricks/doorway_logs.py` does. The
   tests compare its numbers with the Python's on a recorded field walk.
 
+## Walk logs from phones
+
+The app's `WalkUploader.cs` sends each finished log here, when its user has turned on **Share walk logs** in Settings.
+
+- **Building an APK that can upload:** set the environment variable `DOORWAY_APP_KEY` to the API's key before
+  opening Unity or running `BuildNavigateScene.BuildApk`. Without it the switch says "Not available in this build".
+  The key goes into the generated scene (`Assets/Scenes/Navigate.unity`), which git ignores: never commit it.
+- **What the key is worth:** it's inside the APK, so someone determined can take it out. It lets them add logs, not
+  read, change or delete any. Uploads are limited to 30 a minute, 8 MB each and `Doorway:MaxWalksPerDay` a day.
+  If it's abused, change the `DOORWAY_APP_KEY` secret on GitHub, deploy, and build a new APK; old APKs stop uploading.
+- **Who a log is from:** the phone's model and random digits made at the first upload, not a serial or an account.
+
 ## Run it
 
 With Docker (nothing else to install):
@@ -79,6 +91,7 @@ dotnet ef migrations add <Name> --project Doorway.Api --output-dir Data/Migratio
 | `ConnectionStrings:Doorway` | `ConnectionStrings__Doorway` | The Postgres connection string |
 | `Database:MigrateOnStartup` | `Database__MigrateOnStartup` | Apply new migrations at start |
 | `Doorway:AppKey` | `Doorway__AppKey` | The key the app sends with uploads. Without it, uploads are refused |
+| `Doorway:MaxWalksPerDay` | `Doorway__MaxWalksPerDay` | New walk logs accepted in any 24 hours, from everyone together (200 unless set) |
 | `Database:SeedFrom` | `Database__SeedFrom` | Load changed floor files from this folder at start (`data`, deployed with the API) |
 | `Database:UseEntraAuth` | `Database__UseEntraAuth` | Sign in to Postgres with the managed identity's Entra token instead of a password (Azure) |
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | same | Send telemetry to Application Insights |

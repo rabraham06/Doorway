@@ -85,6 +85,7 @@ Live at **https://doorway-dgv3xj2hdgvr6.azurewebsites.net** (the web map; the AP
 ```mermaid
 flowchart LR
     phone["Android app<br/>(Unity, works offline)"] -- "newer floors<br/>(FloorUpdater)" --> api
+    phone -- "walk logs, if shared<br/>(WalkUploader)" --> api
     browser["Web map<br/>(browser)"] --> api
     subgraph azure["Azure"]
         api["Doorway API<br/>App Service, .NET 10"] -- "managed identity<br/>(no password)" --> pg[("PostgreSQL<br/>flexible server")]
@@ -97,6 +98,9 @@ The app ships every floor in the APK and never needs the network. A few seconds 
 for each floor's data version and downloads any floor that changed (`FloorUpdater.cs`). A download is used from
 the next start, and only if its geometry matches the floor in the APK (`FloorUpdates.cs`): new room names and
 details reach phones without a new APK, while a floor with new walls or walkways still needs one.
+
+With **Share walk logs** turned on in Settings (it's off at first), the app also sends each finished walk log to the
+API (`WalkUploader.cs`), which sums it up per app version at `/api/stats`. That needs an APK built with the API's key.
 
 See [api/README.md](api/README.md) and [infra/README.md](infra/README.md).
 
