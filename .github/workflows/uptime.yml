@@ -1,0 +1,36 @@
+name: Uptime
+
+# A free stand-in for Application Insights' paid availability test (infra/modules/monitoring.bicep): every 30
+# minutes, check that the live site's health check, search and web map answer. A failed run is the alert:
+# GitHub emails the repository owner about failed scheduled runs. It also keeps the free App Service plan awake
+# for most visitors.
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  URL: https://doorway-dgv3xj2hdgvr6.azurewebsites.net
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Health check (allows the app ~2 minutes to wake)
+        run: |
+          for i in $(seq 1 8); do
+            if curl -fsS --max-time 30 "$URL/healthz"; then echo; exit 0; fi
+            sleep 15
+          done
+          echo "::error::$URL/healthz did not answer"
+          exit 1
+      - name: Search, route and web map
+        run: |
+          curl -fsS --max-time 30 "$URL/api/search?q=107" | jq -e 'any(.[]; .placeId == "107")'
+          curl -fsS --max-time 30 "$URL/api/route?floor=ba1-floor1&from=119&to=107" | jq -e '.lengthM > 0'
+          curl -fsS --max-time 30 "$URL/" | grep -q "<title>Doorway"
