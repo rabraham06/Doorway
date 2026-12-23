@@ -108,6 +108,8 @@ public partial class NavigationScreen
         }
         tiltToggle.onClick.AddListener(() => Set3D(!m_Map3D, true));
         pretendToggle.onClick.AddListener(() => SetPretend(!m_Pretend, true));
+        if (shareToggle != null)
+            shareToggle.onClick.AddListener(ToggleSharing);
         InitializeVoice();
 
         navigator.Arrived += OnArrived;

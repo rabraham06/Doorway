@@ -5,7 +5,8 @@ using static UIBuild;
 // Settings, the mic button, the snackbar and the launch screen.
 public static partial class BuildNavigateScene
 {
-    // A sheet over the dimmed map: your marker, light or dark, the 3D map, pretending, spoken directions.
+    // A sheet over the dimmed map: your marker, light or dark, the 3D map, pretending, spoken directions,
+    // sharing walk logs.
     static void CreateSettings(NavigationScreen screen, RectTransform safeArea)
     {
         CanvasGroup panelGroup = Panel("Settings", safeArea);
@@ -104,9 +105,13 @@ public static partial class BuildNavigateScene
         screen.voiceToggle = SwitchRow(sheet, "Voice", 1068f, "Spoken directions",
             "Read turns aloud and answer when you talk", out _, out _, out screen.voiceTrack, out screen.voiceKnob);
 
+        screen.shareToggle = SwitchRow(sheet, "Share", 1188f, "Share walk logs",
+            "Send where you walk, to improve positioning", out _, out screen.shareDetail, out screen.shareTrack,
+            out screen.shareKnob);
+
         // Where the maps come from, as their licences ask: under everything else, in the small grey of the
-        // settings' detail lines. It ends at 1268, inside the open sheet (1276 high).
-        Text credits = TextIn(TopBand("Credits", sheet, 1196f, 72f, 48f, 48f),
+        // settings' detail lines. It ends at 1388, inside the open sheet (1396 high).
+        Text credits = TextIn(TopBand("Credits", sheet, 1316f, 72f, 48f, 48f),
             "Floor plan: Knight Hacks forge (MIT) · Map data © OpenStreetMap contributors",
             s_Regular, 32, s_T.onSurfaceVariant, TextAnchor.MiddleLeft);
         BestFit(credits, 22);

@@ -250,6 +250,7 @@ public static partial class BuildNavigateScene
             return false;
         screen.floors = floors;
         screen.localizer = localizer;
+        screen.walkUploader = CreateWalkUploader();
         if (screen.debugOverlay != null)
             screen.debugOverlay.localizer = localizer;
 

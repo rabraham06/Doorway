@@ -2,7 +2,8 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Settings: your marker on the map, light or dark, the 3D map, a pretend location for demos, and spoken directions.
+// Settings: your marker on the map, light or dark, the 3D map, a pretend location for demos, spoken directions
+// and sharing walk logs.
 public partial class NavigationScreen
 {
     // Only from Home or Place.
@@ -181,6 +182,19 @@ public partial class NavigationScreen
         StyleSettings();
     }
 
+    // Walk logs to the Doorway API: only walks begun from here on (WalkUploader).
+    void ToggleSharing()
+    {
+        if (!CanShare || !Application.isPlaying)
+            return;
+        WalkUploader.Sharing = !WalkUploader.Sharing;
+        Haptics.Tick(15);
+        StyleSettings();
+    }
+
+    // A build made without the API's key can't upload.
+    bool CanShare => walkUploader != null && walkUploader.Available;
+
     // The first entrance in the plan with a door.
     PlanPlace PretendEntrance()
     {
@@ -224,6 +238,12 @@ public partial class NavigationScreen
         StyleSwitch(pretendTrack, pretendKnob, m_Pretend);
         if (voiceTrack != null)
             StyleSwitch(voiceTrack, voiceKnob, m_Voice);
+        if (shareTrack != null)
+        {
+            // The editor's previews never read what a phone saved.
+            StyleSwitch(shareTrack, shareKnob, Application.isPlaying && CanShare && WalkUploader.Sharing);
+            shareDetail.text = CanShare ? "Send where you walk, to improve positioning" : "Not available in this build";
+        }
     }
 
     static void StyleSwitch(Image track, Image knob, bool on)

@@ -62,6 +62,17 @@ public static partial class BuildNavigateScene
         return localizer;
     }
 
+    // Sends finished walk logs to the Doorway API. Its key comes from this computer's environment and lands only in
+    // the generated scene, which git ignores.
+    static WalkUploader CreateWalkUploader()
+    {
+        var uploader = new GameObject("Walk Uploader").AddComponent<WalkUploader>();
+        uploader.appKey = System.Environment.GetEnvironmentVariable("DOORWAY_APP_KEY")?.Trim();
+        if (string.IsNullOrEmpty(uploader.appKey))
+            Debug.LogWarning("[Navigation] No DOORWAY_APP_KEY: this build can't upload walk logs.");
+        return uploader;
+    }
+
     // A ring on the floor at the door, a pulse spreading from it, a beam of light, and a floating name tag.
     static DestinationPin CreatePin(Transform planRoot, Transform arCamera)
     {

@@ -171,6 +171,12 @@ public partial class NavigationScreen : MonoBehaviour
     public Button voiceToggle;
     public Image voiceTrack;
     public Image voiceKnob;
+    [Tooltip("Send finished walk logs to the Doorway API. Off until the user turns it on.")]
+    public Button shareToggle;
+    public Text shareDetail;
+    public Image shareTrack;
+    public Image shareKnob;
+    public WalkUploader walkUploader;
 
     [Header("Voice")]
     public VoiceInput voiceInput;
