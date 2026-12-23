@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using Doorway.Api.Walks;
+using Microsoft.AspNetCore.Hosting;
 using static Doorway.Api.Endpoints.WalkEndpoints;
 
 namespace Doorway.Api.Tests;
@@ -124,6 +125,16 @@ public class WalkEndpointTests(DatabaseFixture db)
         var version = Assert.Single(stats!.ByVersion, v => v.AppVersion == "1.0.40");
         Assert.Equal(1, version.Walks);
         Assert.Equal(1.0, version.ArrivedShare);
+    }
+
+    [Fact]
+    public async Task Over_the_daily_cap_new_logs_wait_but_a_retry_is_still_answered()
+    {
+        Assert.Equal(HttpStatusCode.Created, (await m_Client.SendAsync(Upload(WalkLogTests.ShortWalk, "cap-1"))).StatusCode);
+        using var capped = db.Factory.WithWebHostBuilder(web => web.UseSetting("Doorway:MaxWalksPerDay", "1"));
+        HttpClient client = capped.CreateClient();
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.SendAsync(Upload(WalkLogTests.ShortWalk, "cap-2"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(Upload(WalkLogTests.ShortWalk, "cap-1"))).StatusCode);
     }
 
     [Theory]

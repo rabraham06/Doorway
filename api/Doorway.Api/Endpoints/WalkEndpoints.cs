@@ -11,6 +11,9 @@ public static class WalkEndpoints
 {
     // A log a phone keeps is well under this (the largest recorded field walk is about 600 KB).
     const int MaxLogBytes = 8 * 1024 * 1024;
+    // The key ships inside the APK, where anyone can find it, so a day's new logs are capped whoever sends them.
+    // Unless Doorway:MaxWalksPerDay says otherwise. A phone over the cap keeps its log and tries again.
+    const int DefaultMaxWalksPerDay = 200;
 
     public sealed record WalkReceipt(Guid Id, string Kind, string AppVersion, double DurationS, bool Arrived,
         int Checkpoints, double? CheckpointErrorMedianM, bool Duplicate);
@@ -57,6 +60,11 @@ public static class WalkEndpoints
             {
                 return Results.BadRequest(new { error = e.Message });
             }
+            DateTime dayAgo = DateTime.UtcNow.AddDays(-1);
+            int max = config.GetValue("Doorway:MaxWalksPerDay", DefaultMaxWalksPerDay);
+            if (await db.Walks.CountAsync(w => w.ReceivedAt > dayAgo, ct) >= max)
+                return Results.Json(new { error = "Enough logs for one day. Try again later." },
+                    statusCode: StatusCodes.Status429TooManyRequests);
             WalkLog.Summary s = log.Summarize();
             var walk = new Walk
             {
